@@ -1,13 +1,15 @@
-/* 부산 동네 선택 A/B 예비 실험 설문.
-   한 참가자가 6쌍 모두를 무작위 순서로 보고, 3쌍은 A(지역: 부산), 3쌍은 B(20대 방문 인구)를 본다.
+/* 부산 동네 선택 A/B 실험 설문.
+   참가자별로 A(여행지 정보) 또는 B(동일 정보와 추천 근거)를 무작위 배정하고 6쌍을 비교한다.
    시험 모드: ?test=1 (저장 시 test=1 표시), ?test=1&b=1 또는 ?test=1&b=2 로 블록 지정 가능. */
 (() => {
-  const VER = "1";
+  const VER = "2";
   // 원자료(부산광역시 빅데이터웨이브, 2025.8~2026.7 월별 일평균 20대 방문 인구) 기준
   const PAIRS = [
     {
       id: 1,
       theme: "골목 카페 · 상점",
+      purpose: "골목 카페를 즐기기",
+      match: "두 동네 모두 골목 카페를 즐길 수 있어요.",
       pDong: "부전2동",
       pName: "서면",
       pDesc: "골목 카페 · 맛집",
@@ -20,6 +22,8 @@
     {
       id: 2,
       theme: "로스터리 카페 · 골목",
+      purpose: "골목 카페를 둘러보기",
+      match: "두 동네 모두 골목을 걸으며 카페를 방문할 수 있어요.",
       pDong: "전포1동",
       pName: "전포카페거리",
       pDesc: "로스터리 카페 · 편집숍",
@@ -32,18 +36,22 @@
     {
       id: 3,
       theme: "모래 해변 · 카페",
+      purpose: "모래 해변을 거닐기",
+      match: "두 해변 모두 모래사장을 따라 걸을 수 있어요.",
       pDong: "우1동",
       pName: "해운대",
       pDesc: "모래사장 · 산책로",
       pPop: 2215,
       qDong: "일광읍",
       qName: "일광해변",
-      qDesc: "조용한 해변 · 카페",
+      qDesc: "모래 해변 · 카페",
       qPop: 741,
     },
     {
       id: 4,
       theme: "바다 전망 · 해안 산책",
+      purpose: "바다를 보며 산책하기",
+      match: "두 곳 모두 바다를 보며 해안가를 산책할 수 있어요.",
       pDong: "민락동",
       pName: "민락수변",
       pDesc: "바다 야경 · 수변 산책",
@@ -56,6 +64,8 @@
     {
       id: 5,
       theme: "바다 풍경 · 노을",
+      purpose: "바다에서 노을을 보기",
+      match: "두 해변 모두 바다와 노을 풍경을 즐길 수 있어요.",
       pDong: "광안2동",
       pName: "광안리",
       pDesc: "바다 뷰 · 노을 산책",
@@ -68,6 +78,8 @@
     {
       id: 6,
       theme: "원도심 골목 · 상점",
+      purpose: "원도심 골목을 둘러보기",
+      match: "두 동네 모두 원도심의 골목과 상점을 둘러볼 수 있어요.",
       pDong: "남포동",
       pName: "남포동",
       pDesc: "원도심 골목 · 상점",
@@ -83,7 +95,7 @@
 
   const q = new URLSearchParams(location.search);
   const TEST = q.get("test") === "1";
-  const KEY = TEST ? "dalmeungot.test" : "dalmeungot.v" + VER;
+  const KEY = "dalmeungot.v" + VER + (TEST ? ".test" : "");
   const app = document.getElementById("app");
   const fmt = (n) => n.toLocaleString("ko-KR");
   const store = {
@@ -191,7 +203,7 @@
     if (S.block && S.order && S.cond && S.side) return;
     const forced = TEST && /^[12]$/.test(q.get("b") || "") ? q.get("b") : "";
     S.block = forced || (randByte() < 128 ? "1" : "2");
-    S.cond = S.block === "1" ? "ABABAB" : "BABABA";
+    S.cond = S.block === "1" ? "AAAAAA" : "BBBBBB";
     S.order = "o" + shuffle([1, 2, 3, 4, 5, 6]).join("");
     S.side = Array.from({ length: 6 }, () => (randByte() < 128 ? "L" : "R")).join("");
     S.t0 = Date.now();
@@ -201,10 +213,10 @@
   function intro() {
     show(
       0,
-      `<p class="who">1분 설문 · 예비 실험</p>
+      `<p class="who">1분 설문</p>
       <h1>부산 주말,<br>어느 동네로 갈까요?</h1>
-      <p>데이터리터러시 수업 발표에 쓸 소규모 예비 실험이에요. 20대 대학생 기준으로 편하게 골라 주세요.</p>
-      <p>여섯 번에 걸쳐 동네 두 곳을 보여 드려요. 가고 싶은 쪽 하나를 고르면 끝나요.</p>
+      <p>데이터리터러시 수업 발표를 위한 20대 대학생 대상 설문이에요.</p>
+      <p>여섯 가지 주말 여행 상황에서 이미 가려고 했던 동네와 다른 동네를 비교해 최종 목적지를 골라 주세요.</p>
       <p class="small">이름, 학번, 연락처는 받지 않고 합친 숫자로만 발표에 써요. 하다가 그만둬도 괜찮아요.</p>
       <div class="grow"></div>
       <button type="button" class="mainbtn" id="go">시작하기</button>`
@@ -216,16 +228,16 @@
     };
   }
 
-  function cardHtml(label, desc, pop, showPop, choiceCode) {
+  function cardHtml(name, desc, pop, choiceCode) {
     return `<article class="pcard">
       <div>
-        <h2>${label} 동네</h2>
+        <h2>${name}</h2>
         <p class="desc">${desc}</p>
       </div>
       <div>
-        <div class="meta${showPop ? " hi" : ""}">
-          <span>${showPop ? "20대 방문 인구" : "지역"}</span>
-          <b>${showPop ? `하루 평균 ${fmt(pop)}명` : "부산"}</b>
+        <div class="meta">
+          <span>20대 일평균 방문</span>
+          <b>${fmt(pop)}명</b>
         </div>
         <button type="button" class="pick" data-choice="${choiceCode}">여기로 고르기</button>
       </div>
@@ -235,24 +247,23 @@
   function pairStep(stepIdx) {
     const pairId = Number(S.order[stepIdx + 1]);
     const pair = PAIRS[pairId - 1];
-    const cond = S.cond[pairId - 1]; // A: 부산 표시, B: 20대 방문 인구 표시
-    const showPop = cond === "B";
+    const showMatch = S.cond[pairId - 1] === "B";
     const qOnLeft = S.side[pairId - 1] === "L";
 
-    const leftCard = qOnLeft
-      ? cardHtml("가", pair.qDesc, pair.qPop, showPop, "Q")
-      : cardHtml("가", pair.pDesc, pair.pPop, showPop, "P");
-    const rightCard = qOnLeft
-      ? cardHtml("나", pair.pDesc, pair.pPop, showPop, "P")
-      : cardHtml("나", pair.qDesc, pair.qPop, showPop, "Q");
+    const preferredCard = cardHtml(pair.pName, pair.pDesc, pair.pPop, "P");
+    const alternativeCard = cardHtml(pair.qName, pair.qDesc, pair.qPop, "Q");
+    const cards = qOnLeft ? alternativeCard + preferredCard : preferredCard + alternativeCard;
 
     const pct = Math.round(((stepIdx + 1) / 7) * 90);
     show(
       pct,
       `<p class="step">${stepIdx + 1} / 6</p>
-      <h1>이번 겨울방학 주말에<br>갈 동네를 하나 골라 주세요</h1>
+      <h1>이번 주말에<br>갈 곳을 하나 골라 주세요</h1>
+      <div class="plan"><span>원래 여행 계획</span><b>${pair.pName} · ${pair.purpose}</b></div>
       <p class="sub">이동 시간과 비용은 같다고 생각해 주세요.</p>
-      <div class="pairs">${leftCard}${rightCard}</div>`
+      ${showMatch ? `<div class="match"><b>추천 근거</b><p>${pair.match}</p></div>` : ""}
+      <div class="pairs">${cards}</div>
+      <p class="small">방문 인구는 2025.8~2026.7 행정동 일평균 기준이에요.</p>`
     );
 
     let hiddenFlag = S.h[pairId] === "1" ? "1" : "0";
@@ -337,7 +348,7 @@
       const pick = S.c[p.id];
       const cond = S.cond ? S.cond[p.id - 1] : "";
       return `<li>
-        <div class="rhead">${p.id}번 쌍 · ${p.theme} (${cond === "B" ? "방문 인구 표시 화면" : "부산만 표시 화면"})</div>
+        <div class="rhead">${p.id}번 쌍 · ${p.theme} · ${cond === "B" ? "추천 근거 표시" : "기본 여행지 정보"}</div>
         <div class="rrow">
           <span>${p.pName} (${p.pDong})${pick === "P" ? '<b class="mine">내 선택</b>' : ""}</span>
           <span class="pop">하루 ${fmt(p.pPop)}명</span>
@@ -352,7 +363,7 @@
     show(
       100,
       `<h1>끝났어요!<br>참여해 주셔서 고마워요</h1>
-      <p>이 설문은 20대 방문 인구 숫자를 보여 줄 때 한적한 동네를 더 고르는지 살펴보는 소규모 A/B 예비 실험이에요. 아직 참여하지 않은 친구에게는 내용을 미리 말하지 말아 주세요.</p>
+      <p>이 설문은 두 여행지의 공통된 특징을 추천 근거로 설명했을 때, 방문 인구가 적은 동네를 더 고르는지 살펴보는 A/B 실험이에요. 아직 참여하지 않은 친구에게는 내용을 미리 말하지 말아 주세요.</p>
       <ul class="reveal">${listHtml}</ul>
       <p class="small">자료 출처: 부산광역시 빅데이터웨이브, 일별 행정동 연령 생활인구 월별 일평균 (2025.8~2026.7, 그 동네 거주·직장 인구를 뺀 20대 방문 인구).</p>`
     );
